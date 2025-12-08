@@ -15,3 +15,20 @@ export async function GET() {
     return NextResponse.json({ error: 'Failed to fetch databases' }, { status: 500 });
   }
 }
+
+export async function POST(req: Request) {
+  try {
+    const { dbName } = await req.json();
+
+    if (!dbName || typeof dbName !== 'string') {
+      return NextResponse.json({ error: 'Missing or invalid database name' }, { status: 400 });
+    }
+    
+    await pool.query(`CREATE DATABASE "${dbName}"`);
+
+    return NextResponse.json({ message: `Database '${dbName}' created successfully` });
+  } catch (err: any) {
+    console.error('Error creating database:', err);
+    return NextResponse.json({ error: 'Failed to create database' }, { status: 500 });
+  }
+}

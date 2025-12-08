@@ -31,3 +31,34 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Failed to fetch tables' }, { status: 500 });
   }
 }
+
+export async function POST(req: Request) {
+  try {
+    const { dbName, tableName, columns } = await req.json();
+
+    if (!dbName || !tableName || !columns || typeof columns !== 'object') {
+      return NextResponse.json({ error: 'Missing dbName, tableName, or columns' }, { status: 400 });
+    }
+
+    const pool = new Pool({
+      user: 'postgres',
+      host: 'localhost',
+      database: dbName,
+      port: 5432,
+    });
+
+    const columnDefs = Object.entries(columns)
+      .map(([name, type]) => `"${name}" ${type}`)
+      .join(', ');
+
+    const query = `CREATE TABLE "${tableName}" (${columnDefs});`;
+
+    await pool.query(query);
+    await pool.end();
+
+    return NextResponse.json({ message: `Table '${tableName}' created successfully` });
+  } catch (err: any) {
+    console.error('Error creating table:', err);
+    return NextResponse.json({ error: 'Failed to create table' }, { status: 500 });
+  }
+}
